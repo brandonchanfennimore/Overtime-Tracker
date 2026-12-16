@@ -1335,7 +1335,19 @@
       return;
     }
     var tsv = buildAdminTSV(lastAdminRows);
-    navigator.clipboard.writeText(tsv).then(function () {
+    // Also copy as an HTML table so Excel / Google Sheets paste it in Calibri.
+    var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var html = '<table style="font-family:Calibri,sans-serif;font-size:11pt">' +
+      tsv.split("\n").map(function (line) {
+        return "<tr>" + line.split("\t").map(function (c) { return '<td style="font-family:Calibri,sans-serif;font-size:11pt">' + esc(c) + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</table>";
+    var write = window.ClipboardItem
+      ? navigator.clipboard.write([new ClipboardItem({
+          "text/plain": new Blob([tsv], { type: "text/plain" }),
+          "text/html": new Blob([html], { type: "text/html" })
+        })])
+      : navigator.clipboard.writeText(tsv);
+    write.then(function () {
       btn.textContent = "Copied \u2713";
       setTimeout(function () { btn.textContent = "Copy all as spreadsheet"; }, 1500);
     }, function () {
@@ -1362,7 +1374,17 @@
     ws["!cols"] = [17.7, 27, 12.7, 12, 12, 14].map(function (w) { return { wch: w }; });
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "in");
-    XLSX.writeFile(wb, "Employee Hours " + adminWeekStartISO + ".xlsx");
+    // SheetJS (free build) always writes Calibri 12; patch styles.xml to Calibri 11.
+    var zip = XLSX.CFB.read(new Uint8Array(XLSX.write(wb, { bookType: "xlsx", type: "array" })), { type: "array" });
+    var styles = XLSX.CFB.find(zip, "/xl/styles.xml");
+    styles.content = new TextEncoder().encode(new TextDecoder().decode(styles.content).replace('<sz val="12"/>', '<sz val="11"/>'));
+    styles.size = styles.content.length;
+    var blob = new Blob([XLSX.CFB.write(zip, { fileType: "zip", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Employee Hours " + adminWeekStartISO + ".xlsx";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
 
   function showApp() {
