@@ -60,11 +60,18 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
+  @font-face {
+    font-family: "Paper Mono";
+    src: url("https://cdn.jsdelivr.net/gh/paper-design/paper-mono@391e8031bd46736d3bf3c3426bf34785fa94077b/fonts/webfonts/PaperMono%5Bwght%5D.woff2") format("woff2");
+    font-weight: 100 800;
+    font-display: swap;
+  }
+  button, input, select, textarea { font-family: inherit; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Paper Mono", ui-monospace, Menlo, monospace;
     line-height: 1.45;
     padding:
       calc(24px + env(safe-area-inset-top, 0px))
